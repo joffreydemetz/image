@@ -83,8 +83,8 @@ class Pic
       } elseif (false === $value) {
         $value = 'false';
       } elseif ('' !== $value) {
-        $value = trim($value);
-        $value = str_replace('"', '\"', $value);
+        // HTML-escaped, once (a quote was backslashed, which HTML does not read)
+        $value = htmlspecialchars(trim((string) $value), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
       } else {
         $value = '';
       }
