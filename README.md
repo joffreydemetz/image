@@ -106,6 +106,7 @@ vendor/bin/phpunit
 
 ## Changelog
 
+- **1.1.0** - `Pic` attribute values are HTML-escaped (a quote was backslashed); a thumb fits inside `targetWidth` x `targetWidth`, never upscaled (a portrait jumped from 800x1600 to 400x800 around the target width); `Copyright` has a `single` mode pasting the watermark once, bottom-right (any type but `repeat` pasted nothing), and refuses an unknown type; thumb names hash the folder part (`<md5(folder)[0:8]>_<name>-<width>.<ext>`, a root file is `<name>-<width>.<ext>`; `a/b_c.jpg` and `a_b/c.jpg` collided) — existing thumb caches are regenerated; the lazy `Image::load()` honours `cacheLife`; a missing thumbs folder is created.
 - **1.0.4** - `getPic()` in lazy mode no longer crashes on a picture too small for a thumb; removing the thumbs of `photo.jpg` no longer removes those of `photo-2.jpg`; a BMP / WebP source is a clear "Unsupported image type" error; `Copyright` accepts an upper-case extension.
 - **1.0.3** - PNG thumbnails keep their transparency (the image type was compared as a string, so the alpha channel was never saved); `ext-gd` declared.
 - **1.0.2** - PHP >= 8.2, Symfony ^7.4; unit test suite. No code change.
