@@ -214,18 +214,15 @@ class Thumb
 
   protected function getTargetSize(int $width, int $height): array
   {
-    $targetWidth = $this->targetWidth;
-    $targetHeight = $this->targetHeight;
+    // one rule: the thumb fits inside targetWidth x targetWidth, never upscaled (a portrait
+    // used to be bounded by the width when wider than the target, by the height otherwise:
+    // 1000x2000 gave 800x1600 and 600x1200 gave 400x800)
+    $scale = min($this->targetWidth / $width, $this->targetWidth / $height);
 
-    $ratio = $width / $height;
-
-    if ($width > $targetWidth) {
-      $targetHeight = \floor($targetWidth / $ratio);
-    } else {
-      $targetHeight = $targetWidth;
-      $targetWidth = \floor($targetWidth * $ratio);
+    if ($scale >= 1) {
+      return [$width, $height];
     }
 
-    return [$targetWidth, $targetHeight];
+    return [max(1, (int) \floor($width * $scale)), max(1, (int) \floor($height * $scale))];
   }
 }
