@@ -42,9 +42,16 @@ class Img
     // return $this->basePath . '/' . $this->path . '/' . $this->name . '.' . $this->ext;
   }
 
+  /**
+   * The folder part hashed (a/b_c.jpg and a_b/c.jpg used to share a thumb name), a root
+   * file is its own name.
+   */
   public function getThumbBaseName(): string
   {
-    return str_replace(['/', '\\'], '_', $this->path) . '_' . $this->name;
+    if ('' === $this->path || '.' === $this->path) {
+      return $this->name;
+    }
+    return substr(md5(str_replace('\\', '/', $this->path)), 0, 8) . '_' . $this->name;
   }
 
   public function getThumbName(int $size): string
