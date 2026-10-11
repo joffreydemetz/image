@@ -22,6 +22,9 @@ class Copyright
     string $watermarkFile = 'nepascopier.png',
     string $copyrightType = 'repeat'
   ) {
+    if (!in_array($copyrightType, ['repeat', 'single'], true)) {
+      throw new \InvalidArgumentException('Copyright type must be "repeat" or "single", "' . $copyrightType . '" given.');
+    }
     $this->basePath = $basePath;
     $this->originalsFolder = $originalsFolder;
     $this->watermarkFile = $watermarkFile;
@@ -58,7 +61,13 @@ class Copyright
       $size = $image->getSize();
       $wSize = $watermark->getSize();
 
-      if ('repeat' === $this->copyrightType) {
+      if ('single' === $this->copyrightType) {
+        // once, bottom-right (any type but repeat used to paste nothing)
+        $image->paste($watermark, new \Imagine\Image\Point(
+          max(0, $size->getWidth() - $wSize->getWidth()),
+          max(0, $size->getHeight() - $wSize->getHeight())
+        ));
+      } elseif ('repeat' === $this->copyrightType) {
         $x = 0;
 
         while ($x < $size->getWidth()) {
