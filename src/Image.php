@@ -44,24 +44,19 @@ class Image
       $this->exists = true;
 
       if (true === $this->lazy) {
-        $thumbName = $img->getThumbName($this->targetWidth);
-        $thumbFullPath = $this->basePath . '/' . $this->thumbsFolder . '/' . $thumbName;
+        // always through Thumb: an existing thumb is kept, rebuilt or made by its rules,
+        // cacheLife included (an existing file used to be taken as is)
+        $thumb = new Thumb(
+          $this->basePath,
+          $this->targetWidth,
+          $this->thumbsFolder,
+          $this->cacheLife
+        );
 
-        if (true === \file_exists($thumbFullPath)) {
-          $this->thumb = $this->thumbsFolder . '/' . $thumbName;
-        } else {
-          $thumb = new Thumb(
-            $this->basePath,
-            $this->targetWidth,
-            $this->thumbsFolder,
-            $this->cacheLife
-          );
+        $thumb->thumbImage($srcFile);
 
-          $thumb->thumbImage($srcFile);
-
-          if (true === $thumb->thumbed) {
-            $this->thumb = $thumb->thumbFile;
-          }
+        if (true === $thumb->thumbed) {
+          $this->thumb = $thumb->thumbFile;
         }
       }
 
