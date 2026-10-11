@@ -94,6 +94,10 @@ class Thumb
     }
 
     try {
+      // the thumbs folder is created when missing (imagejpeg() used to warn and make nothing)
+      if (!\is_dir(\dirname($thumbFullPath))) {
+        (new Filesystem())->mkdir(\dirname($thumbFullPath));
+      }
       $this->doCreateThumb($img->getFilePath(), $thumbFullPath, $targetWidth, $targetHeight, $img->type);
 
       if (!file_exists($thumbFullPath)) {
