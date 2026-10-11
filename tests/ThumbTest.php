@@ -92,7 +92,7 @@ class ThumbTest extends ImageTestCase
         $this->createJpeg('photo.jpg', 1600, 1200);
         (new Thumb($this->tempDir))->thumbImage('photo.jpg');
 
-        $thumbPath = $this->tempDir . '/thumbs/_photo-800.jpg';
+        $thumbPath = $this->tempDir . '/thumbs/photo-800.jpg';
         $agedAt = time() - $age;
         touch($thumbPath, $agedAt);
 
@@ -102,7 +102,7 @@ class ThumbTest extends ImageTestCase
         clearstatcache();
         $this->assertSame($rebuilt, $result);
         $this->assertTrue($thumb->thumbed);
-        $this->assertSame('thumbs/_photo-800.jpg', $thumb->thumbFile);
+        $this->assertSame('thumbs/photo-800.jpg', $thumb->thumbFile);
         if ($rebuilt) {
             $this->assertGreaterThan($agedAt, filemtime($thumbPath));
         } else {
@@ -171,10 +171,10 @@ class ThumbTest extends ImageTestCase
                 static function (self $test) {
                     $test->createJpeg('photo.jpg', 1600, 1200);
                     (new Thumb($test->tempDir))->thumbImage('photo.jpg');
-                    $test->lockFile($test->tempDir . '/thumbs/_photo-800.jpg');
+                    $test->lockFile($test->tempDir . '/thumbs/photo-800.jpg');
                     (new Thumb($test->tempDir))->thumbImage('photo.jpg', true);
                 },
-                "Error deleting the thumb file \nFailed to remove file \"{base}/thumbs/_photo-800.jpg\": unlink({base}/thumbs/_photo-800.jpg): Permission denied",
+                "Error deleting the thumb file \nFailed to remove file \"{base}/thumbs/photo-800.jpg\": unlink({base}/thumbs/photo-800.jpg): Permission denied",
             ],
         ];
     }
@@ -186,6 +186,18 @@ class ThumbTest extends ImageTestCase
         $this->expectExactExceptionMessage(str_replace('{base}', $this->tempDir, $message));
 
         $act($this);
+    }
+
+    /** 1.1.0: a missing thumbs folder is created (imagejpeg() used to warn and no thumb was made) */
+    public function testAMissingThumbsFolderIsCreated(): void
+    {
+        $this->createJpeg('photo.jpg', 1600, 1200);
+        $this->fs->remove($this->tempDir . '/thumbs');
+
+        $thumb = new Thumb($this->tempDir);
+        $this->assertTrue($thumb->thumbImage('photo.jpg'));
+
+        $this->assertFileExists($this->tempDir . '/thumbs/photo-800.jpg');
     }
 
     public function testUnthumbImageDeletesThumbnails(): void
@@ -211,7 +223,7 @@ class ThumbTest extends ImageTestCase
 
         $this->assertTrue((new Thumb($this->tempDir))->unthumbImage('photo.jpg'));
 
-        $this->assertFileDoesNotExist($this->tempDir . '/thumbs/_photo-800.jpg');
+        $this->assertFileDoesNotExist($this->tempDir . '/thumbs/photo-800.jpg');
         $this->assertFileDoesNotExist($this->tempDir . '/thumbs/_photo-400.jpg');
     }
 
@@ -226,8 +238,8 @@ class ThumbTest extends ImageTestCase
 
         $thumb->unthumbImage('photo.jpg');
 
-        $this->assertFileDoesNotExist($this->tempDir . '/thumbs/_photo-800.jpg');
-        $this->assertFileExists($this->tempDir . '/thumbs/_photo-2-800.jpg');
+        $this->assertFileDoesNotExist($this->tempDir . '/thumbs/photo-800.jpg');
+        $this->assertFileExists($this->tempDir . '/thumbs/photo-2-800.jpg');
     }
 
     public function testUnthumbImageReportsAThumbItCannotDelete(): void
@@ -235,10 +247,10 @@ class ThumbTest extends ImageTestCase
         $this->createJpeg('photo.jpg', 1600, 1200);
         $thumb = new Thumb($this->tempDir, 800);
         $thumb->thumbImage('photo.jpg');
-        $this->lockFile($this->tempDir . '/thumbs/_photo-800.jpg');
+        $this->lockFile($this->tempDir . '/thumbs/photo-800.jpg');
 
         $this->assertFalse($thumb->unthumbImage('photo.jpg'));
-        $this->assertFileExists($this->tempDir . '/thumbs/_photo-800.jpg');
+        $this->assertFileExists($this->tempDir . '/thumbs/photo-800.jpg');
     }
 
     public static function targetSizeProvider(): array
@@ -246,8 +258,11 @@ class ThumbTest extends ImageTestCase
         return [
             'landscape wider than the target' => [2000, 1000, 800, 400],
             'square wider than the target' => [1600, 1600, 800, 800],
-            'portrait wider than the target is bounded by width' => [1000, 2000, 800, 1600],
-            'portrait narrower than the target is bounded by height' => [600, 1200, 400, 800],
+            // 1.1.0: one rule — the thumb fits inside target x target (a portrait used to jump
+            // from 800x1600 to 400x800 around the target width)
+            'portrait wider than the target fits the square' => [1000, 2000, 400, 800],
+            'portrait narrower than the target fits the square' => [600, 1200, 400, 800],
+            'portrait just taller than the target' => [700, 900, 622, 800],
         ];
     }
 
@@ -272,7 +287,7 @@ class ThumbTest extends ImageTestCase
         $thumb->thumbImage('media/photos/pic.jpg');
 
         $this->assertTrue($thumb->thumbed);
-        $this->assertStringContainsString('media_photos_pic-800', $thumb->thumbFile);
+        $this->assertStringContainsString(substr(md5('media/photos'), 0, 8) . '_pic-800', $thumb->thumbFile);
     }
 
     public function testPngThumbnailKeepsTransparency(): void

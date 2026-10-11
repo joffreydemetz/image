@@ -140,25 +140,38 @@ class CopyrightTest extends ImageTestCase
         $this->assertGreaterThan(200, $blue);
     }
 
-    public function testNonRepeatModeBacksUpButPastesNoWatermark(): void
+    /** 1.1.0: the single mode pastes the watermark once, bottom-right (any type but repeat pasted nothing) */
+    public function testSingleModePastesTheWatermarkOnceBottomRight(): void
     {
         $this->createSolidJpeg('photo.jpg', 200, 100, 0, 0, 255);
         $this->createSolidPng('mark.png', 30, 30, 255, 0, 0);
         $originalContent = file_get_contents($this->tempDir . '/photo.jpg');
 
-        $copyright = new Copyright($this->tempDir, 'protect', 'mark.png', 'center');
+        $copyright = new Copyright($this->tempDir, 'protect', 'mark.png', 'single');
         $copyright->protectImage('photo.jpg');
 
-        // the original is kept aside ...
         $this->assertSame($originalContent, file_get_contents($this->tempDir . '/protect/photo.jpg'));
 
-        // ... but only 'repeat' pastes anything: the pixel under the first tile is untouched
+        // bottom-right corner carries the mark ...
+        [$red, , $blue] = $this->jpegPixel('photo.jpg', 185, 85);
+        $this->assertGreaterThan(200, $red);
+        $this->assertLessThan(60, $blue);
+
+        // ... the top-left corner does not
         [$red, , $blue] = $this->jpegPixel('photo.jpg', 5, 5);
         $this->assertLessThan(60, $red);
         $this->assertGreaterThan(200, $blue);
 
         $copyright->unprotectImage('photo.jpg');
         $this->assertSame($originalContent, file_get_contents($this->tempDir . '/photo.jpg'));
+    }
+
+    public function testAnUnknownCopyrightTypeIsRefused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Copyright type must be "repeat" or "single", "center" given.');
+
+        new Copyright($this->tempDir, 'protect', 'mark.png', 'center');
     }
 
     public function testProtectAcceptsAnUppercaseExtension(): void

@@ -99,7 +99,27 @@ class ImgTest extends ImageTestCase
 
         $img = new Img($this->tempDir, 'media/photos/pic.jpg');
 
-        $this->assertEquals('media_photos_pic', $img->getThumbBaseName());
+        // 1.1.0: the folder part is hashed (a/b_c.jpg and a_b/c.jpg collided)
+        $this->assertEquals(substr(md5('media/photos'), 0, 8) . '_pic', $img->getThumbBaseName());
+    }
+
+    public function testThumbNamesDoNotCollideAcrossFolders(): void
+    {
+        $this->createJpeg('a/b_c.jpg');
+        $this->createJpeg('a_b/c.jpg');
+
+        $this->assertNotSame(
+            (new Img($this->tempDir, 'a/b_c.jpg'))->getThumbBaseName(),
+            (new Img($this->tempDir, 'a_b/c.jpg'))->getThumbBaseName()
+        );
+    }
+
+    public function testARootFileThumbNameIsItsName(): void
+    {
+        $this->createJpeg('photo.jpg');
+
+        $this->assertSame('photo', (new Img($this->tempDir, 'photo.jpg'))->getThumbBaseName());
+        $this->assertSame('photo-800.jpg', (new Img($this->tempDir, 'photo.jpg'))->getThumbName(800));
     }
 
     public function testGetThumbName(): void
@@ -108,8 +128,9 @@ class ImgTest extends ImageTestCase
 
         $img = new Img($this->tempDir, 'media/photos/pic.jpg');
 
-        $this->assertEquals('media_photos_pic-800.jpg', $img->getThumbName(800));
-        $this->assertEquals('media_photos_pic-400.jpg', $img->getThumbName(400));
+        $prefix = substr(md5('media/photos'), 0, 8);
+        $this->assertEquals($prefix . '_pic-800.jpg', $img->getThumbName(800));
+        $this->assertEquals($prefix . '_pic-400.jpg', $img->getThumbName(400));
     }
 
     public function testGifImage(): void

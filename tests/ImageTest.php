@@ -58,23 +58,42 @@ class ImageTest extends ImageTestCase
         $image->load('photo.jpg');
 
         $this->assertTrue($image->valid);
-        $this->assertSame('thumbs/_photo-800.jpg', $image->thumb);
-        $this->assertFileExists($this->tempDir . '/thumbs/_photo-800.jpg');
+        $this->assertSame('thumbs/photo-800.jpg', $image->thumb);
+        $this->assertFileExists($this->tempDir . '/thumbs/photo-800.jpg');
     }
 
     public function testLoadWithLazyReusesAnExistingThumb(): void
     {
         $this->createJpeg('photo.jpg', 1600, 1200);
         // whatever sits at the thumb path is taken as is, never rebuilt
-        $this->createJpeg('thumbs/_photo-800.jpg', 10, 10);
-        $existing = file_get_contents($this->tempDir . '/thumbs/_photo-800.jpg');
+        $this->createJpeg('thumbs/photo-800.jpg', 10, 10);
+        $existing = file_get_contents($this->tempDir . '/thumbs/photo-800.jpg');
 
         $image = new Image($this->tempDir, 'https://cdn.com/');
         $image->lazy = true;
         $image->load('photo.jpg');
 
-        $this->assertSame('thumbs/_photo-800.jpg', $image->thumb);
-        $this->assertSame($existing, file_get_contents($this->tempDir . '/thumbs/_photo-800.jpg'));
+        $this->assertSame('thumbs/photo-800.jpg', $image->thumb);
+        $this->assertSame($existing, file_get_contents($this->tempDir . '/thumbs/photo-800.jpg'));
+    }
+
+    /** 1.1.0: the lazy path goes through Thumb, so cacheLife applies (an existing thumb was taken as is) */
+    public function testLoadWithLazyRebuildsAStaleThumbWhenCacheLifeSaysSo(): void
+    {
+        $this->createJpeg('photo.jpg', 1600, 1200);
+        $this->createJpeg('thumbs/photo-800.jpg', 10, 10);
+        $stale = file_get_contents($this->tempDir . '/thumbs/photo-800.jpg');
+        touch($this->tempDir . '/thumbs/photo-800.jpg', time() - 3600);
+
+        $image = new Image($this->tempDir, 'https://cdn.com/');
+        $image->lazy = true;
+        $image->cacheLife = 60;
+        $image->load('photo.jpg');
+
+        $this->assertSame('thumbs/photo-800.jpg', $image->thumb);
+        $this->assertNotSame($stale, file_get_contents($this->tempDir . '/thumbs/photo-800.jpg'));
+        [$w] = getimagesize($this->tempDir . '/thumbs/photo-800.jpg');
+        $this->assertSame(800, $w);
     }
 
     public function testLoadWithLazySmallImageNoThumb(): void
@@ -98,7 +117,7 @@ class ImageTest extends ImageTestCase
         $image->lazy = true;
         $pic = $image->load('photo.jpg')->getPic('Alt');
 
-        $this->assertSame('https://cdn.com/thumbs/_photo-800.jpg', $pic->attrs['src']);
+        $this->assertSame('https://cdn.com/thumbs/photo-800.jpg', $pic->attrs['src']);
         $this->assertSame('https://cdn.com/photo.jpg', $pic->dataAttrs['src']);
     }
 

@@ -83,6 +83,23 @@ class PicTest extends ImageTestCase
         ], $pic->toAttributes());
     }
 
+    /** 1.1.0: attribute values are HTML-escaped (a quote was backslashed, which HTML does not read) */
+    public function testAttributeValuesAreHtmlEscaped(): void
+    {
+        $this->createJpeg('photo.jpg', 800, 600);
+        $img = new Img($this->tempDir, 'photo.jpg');
+
+        $pic = new Pic($img, 'Say "hi" & <bye>', 'https://cdn.com/?a=1&b=2');
+        $pic->load();
+        $pic->attrs['title'] = 'already &amp; encoded';
+
+        $attrs = $pic->toAttributes();
+        $this->assertSame('Say &quot;hi&quot; &amp; &lt;bye&gt;', $attrs['alt']);
+        $this->assertSame('https://cdn.com/?a=1&amp;b=2photo.jpg', $attrs['src']);
+        $this->assertSame('already &amp; encoded', $attrs['title'], 'not double-encoded');
+        $this->assertStringContainsString('alt="Say &quot;hi&quot; &amp; &lt;bye&gt;"', $pic->toString());
+    }
+
     public function testToStringRendersImgTag(): void
     {
         $this->createJpeg('photo.jpg', 800, 600);
