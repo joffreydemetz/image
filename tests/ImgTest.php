@@ -64,6 +64,35 @@ class ImgTest extends ImageTestCase
         $this->assertFalse($img->valid);
     }
 
+    /** 1.2.0: on every PHP version (8.6's file_exists() throws a ValueError on a NUL byte) */
+    public function testAPathWithANulByteIsNotValid(): void
+    {
+        $this->createJpeg('photo.jpg');
+
+        $img = new Img($this->tempDir, "photo.jpg\0.png");
+
+        $this->assertFalse($img->valid);
+    }
+
+    /** 1.2.0: a path leading out of basePath is refused, an inner `..` is not */
+    public function testAFileOutsideTheBasePathIsNotValid(): void
+    {
+        $this->createJpeg('outside.jpg');
+        $this->createJpeg('base/inside.jpg');
+
+        $this->assertFalse((new Img($this->tempDir . '/base', '../outside.jpg'))->valid);
+        $this->assertFalse((new Img($this->tempDir . '/base', 'sub/../../outside.jpg'))->valid);
+        $this->assertTrue((new Img($this->tempDir . '/base', 'sub/../inside.jpg'))->valid);
+    }
+
+    /** 1.2.0: an invalid Img can be read (the typed properties had no value) */
+    public function testAnInvalidImgHasEmptyProperties(): void
+    {
+        $img = new Img($this->tempDir, 'nonexistent.jpg');
+
+        $this->assertSame(['', '', '', 0, 0, 0, ''], [$img->path, $img->name, $img->ext, $img->width, $img->height, $img->type, $img->orientation]);
+    }
+
     public function testNonImageFileIsNotValid(): void
     {
         file_put_contents($this->tempDir . '/text.txt', 'not an image');

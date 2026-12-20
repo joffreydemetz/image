@@ -11,14 +11,13 @@ class FsTest extends ImageTestCase
     {
         $fs = new Fs($this->tempDir);
 
-        ob_start();
-        $fs->check();
-        $output = ob_get_clean();
+        // 1.2.0: the folders made are returned, nothing is printed (it echoed them)
+        $this->expectOutputString('');
+        $this->assertSame(['media', 'thumbs', 'protect'], $fs->check());
 
         $this->assertDirectoryExists($this->tempDir . '/media');
         $this->assertDirectoryExists($this->tempDir . '/thumbs');
         $this->assertDirectoryExists($this->tempDir . '/protect');
-        $this->assertSame("create folder /media/\ncreate folder /thumbs/\ncreate folder /protect/\n", $output);
     }
 
     public function testCheckWithCustomFolders(): void

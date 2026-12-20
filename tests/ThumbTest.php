@@ -174,7 +174,8 @@ class ThumbTest extends ImageTestCase
                     $test->lockFile($test->tempDir . '/thumbs/photo-800.jpg');
                     (new Thumb($test->tempDir))->thumbImage('photo.jpg', true);
                 },
-                "Error deleting the thumb file \nFailed to remove file \"{base}/thumbs/photo-800.jpg\": unlink({base}/thumbs/photo-800.jpg): Permission denied",
+                // the rest is PHP's unlink() warning, worded differently by 8.6: a prefix
+                "Error deleting the thumb file \nFailed to remove file \"{base}/thumbs/photo-800.jpg\": unlink(*",
             ],
         ];
     }
@@ -183,9 +184,25 @@ class ThumbTest extends ImageTestCase
     public function testFailureThrowsWithExactMessage(\Closure $act, string $message): void
     {
         $this->expectException(\Exception::class);
-        $this->expectExactExceptionMessage(str_replace('{base}', $this->tempDir, $message));
+        $message = str_replace('{base}', $this->tempDir, $message);
+        if (str_ends_with($message, '*')) {
+            $this->expectExceptionMessageMatches('/\A' . preg_quote(substr($message, 0, -1), '/') . '/');
+        } else {
+            $this->expectExactExceptionMessage($message);
+        }
 
         $act($this);
+    }
+
+    /** 1.2.0: Img refuses the path, so Thumb does */
+    public function testAThumbOfAFileOutsideTheBasePathIsRefused(): void
+    {
+        $this->createJpeg('outside.jpg', 1600, 1200);
+        $this->fs->mkdir($this->tempDir . '/base/thumbs');
+
+        $this->expectException(\Exception::class);
+        $this->expectExactExceptionMessage('Source file "../outside.jpg" is not a valid image !');
+        (new Thumb($this->tempDir . '/base'))->thumbImage('../outside.jpg');
     }
 
     /** 1.1.0: a missing thumbs folder is created (imagejpeg() used to warn and no thumb was made) */

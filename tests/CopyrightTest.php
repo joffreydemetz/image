@@ -59,6 +59,29 @@ class CopyrightTest extends ImageTestCase
                 },
                 "Error watermarking the source\nUnable to open image {base}/bad.png",
             ],
+            'protect a path with a NUL byte' => [
+                static function (self $test) {
+                    $test->createJpeg('photo.jpg');
+                    (new Copyright($test->tempDir))->protectImage("photo.jpg\0.png");
+                },
+                'Source file path holds a NUL byte !',
+            ],
+            'protect a file outside the base path' => [
+                static function (self $test) {
+                    $test->createJpeg('photo.jpg');
+                    $test->fs->mkdir($test->tempDir . '/base');
+                    (new Copyright($test->tempDir . '/base'))->protectImage('../photo.jpg');
+                },
+                'Source file "../photo.jpg" is outside the base path !',
+            ],
+            'unprotect a file outside the base path' => [
+                static function (self $test) {
+                    $test->createJpeg('photo.jpg');
+                    $test->fs->mkdir($test->tempDir . '/base');
+                    (new Copyright($test->tempDir . '/base'))->unprotectImage('../photo.jpg');
+                },
+                'Source file "../photo.jpg" is outside the base path !',
+            ],
             'unprotect a missing source' => [
                 static fn (self $test) => (new Copyright($test->tempDir))->unprotectImage('nonexistent.jpg'),
                 'Source file "nonexistent.jpg" not found !',

@@ -11,6 +11,9 @@ namespace JDZ\Image;
 
 use Symfony\Component\Filesystem\Filesystem;
 
+/**
+ * Creates the media, thumbs and backup folders of a base folder.
+ */
 class Fs
 {
     public string $basePath;
@@ -18,6 +21,7 @@ class Fs
     public string $thumbsFolder;
     public string $copyrightsFolder;
 
+    /** The three folders are relative to the base folder. */
     public function __construct(
         string $basePath,
         string $mediasFolder = 'media',
@@ -30,6 +34,13 @@ class Fs
         $this->copyrightsFolder = $copyrightsFolder;
     }
 
+    /**
+     * Creates the missing folders and returns their names, in the order media, thumbs,
+     * backups. Nothing is printed (a library echo broke a JSON or HTTP response).
+     *
+     * @return array<string>
+     * @throws \LogicException  when the base folder is empty or does not exist
+     */
     public function check()
     {
         if ('' === $this->basePath) {
@@ -41,20 +52,15 @@ class Fs
         }
 
         $fs = new Filesystem();
+        $created = [];
 
-        if (!$fs->exists($this->basePath . '/' . $this->mediasFolder . '/')) {
-            echo 'create folder /' . $this->mediasFolder . '/' . "\n";
-            $fs->mkdir($this->basePath . '/' . $this->mediasFolder . '/');
+        foreach ([$this->mediasFolder, $this->thumbsFolder, $this->copyrightsFolder] as $folder) {
+            if (!$fs->exists($this->basePath . '/' . $folder . '/')) {
+                $fs->mkdir($this->basePath . '/' . $folder . '/');
+                $created[] = $folder;
+            }
         }
 
-        if (!$fs->exists($this->basePath . '/' . $this->thumbsFolder . '/')) {
-            echo 'create folder /' . $this->thumbsFolder . '/' . "\n";
-            $fs->mkdir($this->basePath . '/' . $this->thumbsFolder . '/');
-        }
-
-        if (!$fs->exists($this->basePath . '/' . $this->copyrightsFolder . '/')) {
-            echo 'create folder /' . $this->copyrightsFolder . '/' . "\n";
-            $fs->mkdir($this->basePath . '/' . $this->copyrightsFolder . '/');
-        }
+        return $created;
     }
 }

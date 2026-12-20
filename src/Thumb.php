@@ -13,6 +13,11 @@ use JDZ\Image\Img;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Filesystem\Filesystem;
 
+/**
+ * Resized copies of images, in a thumbs folder: never upscaled, fitted inside
+ * targetWidth × targetWidth, JPEG at quality 100, PNG uncompressed; kept until
+ * cacheLife seconds old (0: forever).
+ */
 class Thumb
 {
   public string $basePath;
@@ -23,6 +28,7 @@ class Thumb
   public ?string $thumbFile = null;
   public bool $thumbed = false;
 
+  /** The thumbs folder is relative to the base folder; cacheLife in seconds, 0 keeps a thumb forever. */
   public function __construct(
     string $basePath,
     int $targetWidth = 800,
@@ -35,6 +41,14 @@ class Thumb
     $this->cacheLife = $cacheLife;
   }
 
+  /**
+   * Makes the thumb of an image unless a fresh one exists ($force remakes it). Sets
+   * `thumbFile` (the source itself when it is small enough) and `thumbed`.
+   *
+   * @return bool  whether a thumb file was written
+   * @throws \Exception  when the source is not a valid image (see Img), or the thumb
+   *                     cannot be deleted or written
+   */
   public function thumbImage(string $srcFile, bool $force = false): bool
   {
     $img = new Img(
@@ -113,6 +127,12 @@ class Thumb
     return true;
   }
 
+  /**
+   * Deletes every thumb of an image.
+   *
+   * @return bool  whether none is left (a failed delete is not reported otherwise)
+   * @throws \Exception  when the source is not a valid image
+   */
   public function unthumbImage(string $srcFile): bool
   {
     $img = new Img(
@@ -142,6 +162,11 @@ class Thumb
     return empty($thumbs);
   }
 
+  /**
+   * The full paths of the thumbs of a base name.
+   *
+   * @return array<string>
+   */
   protected function listThumbs(string $baseThumbName): array
   {
     $finder = new Finder();
@@ -159,6 +184,11 @@ class Thumb
     return $thumbs;
   }
 
+  /**
+   * Writes the resized copy with GD (JPEG, PNG with its alpha, GIF).
+   *
+   * @throws \Exception  for another image type
+   */
   protected function doCreateThumb(
     string $srcFulPath,
     string $thumbFullPath,
@@ -212,6 +242,9 @@ class Thumb
     }
   }
 
+  /**
+   * @return array{int, int}  the thumb width and height
+   */
   protected function getTargetSize(int $width, int $height): array
   {
     // one rule: the thumb fits inside targetWidth x targetWidth, never upscaled (a portrait

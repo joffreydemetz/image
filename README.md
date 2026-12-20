@@ -2,6 +2,9 @@
 
 JDZ Image utilities for thumbnail generation, watermark protection, and HTML rendering.
 
+**Maintenance**: 1.2 runs on PHP 8.2 to 8.6 and receives fixes on the `1.2` branch. No 2.0.0
+for PHP 8.5 is planned.
+
 ## Installation
 
 ```bash
@@ -10,11 +13,16 @@ composer require jdz/image
 
 ## Requirements
 
-- PHP >= 8.2
-- Symfony Filesystem ^7.4
+- PHP 8.2 or higher (tested on PHP 8.2 to 8.6)
+- Symfony Filesystem ^7.4.23
 - Symfony Finder ^7.4
 - Imagine ^1.3
 - `ext-gd` (thumbnails, and Imagine's GD driver for watermarks)
+- `ext-fileinfo` (the MIME type of a source)
+
+Every image path is relative to a base folder. A path that holds a NUL byte, or whose `..`
+leads outside the base folder, is refused: `Img` is not valid (so `Image` and `Thumb` refuse
+it), `Copyright` throws.
 
 ## Usage
 
@@ -55,8 +63,14 @@ use JDZ\Image\Thumb;
 $thumb = new Thumb('/path/to/files', 800, 'thumbs', 3600);
 $created = $thumb->thumbImage('media/photo.jpg');
 
-echo $thumb->thumbFile; // 'thumbs/media_photo-800.jpg'
+echo $thumb->thumbFile; // 'thumbs/62933a29_photo-800.jpg'
 ```
+
+A thumb is named `<first 8 hex of md5(folder)>_<name>-<width>.<ext>` (a file at the root of
+the base folder: `<name>-<width>.<ext>`). It fits inside `targetWidth` × `targetWidth` and is
+never upscaled: a source already small enough is its own thumb (`thumbFile` is the source,
+`thumbed` false). JPEG thumbs are written at quality 100, PNG ones uncompressed with their
+alpha. A thumb is kept until it is `cacheLife` seconds old; `0` keeps it forever.
 
 ### Watermark Protection
 
@@ -78,7 +92,7 @@ $copyright->unprotectImage('media/photo.jpg');
 use JDZ\Image\Fs;
 
 $fs = new Fs('/path/to/files', 'media', 'thumbs', 'protect');
-$fs->check(); // Creates media/, thumbs/, protect/ folders if missing
+$created = $fs->check(); // creates the missing media/, thumbs/, protect/; returns their names
 ```
 
 ### Image Info
@@ -88,6 +102,7 @@ use JDZ\Image\Img;
 
 $img = new Img('/path/to/files', 'media/photo.jpg');
 
+// an invalid Img reads '' and 0
 if ($img->valid) {
     echo $img->width;       // 1600
     echo $img->height;      // 1200
@@ -106,12 +121,7 @@ vendor/bin/phpunit
 
 ## Changelog
 
-- **1.1.0** - `Pic` attribute values are HTML-escaped (a quote was backslashed); a thumb fits inside `targetWidth` x `targetWidth`, never upscaled (a portrait jumped from 800x1600 to 400x800 around the target width); `Copyright` has a `single` mode pasting the watermark once, bottom-right (any type but `repeat` pasted nothing), and refuses an unknown type; thumb names hash the folder part (`<md5(folder)[0:8]>_<name>-<width>.<ext>`, a root file is `<name>-<width>.<ext>`; `a/b_c.jpg` and `a_b/c.jpg` collided) — existing thumb caches are regenerated; the lazy `Image::load()` honours `cacheLife`; a missing thumbs folder is created.
-- **1.0.4** - `getPic()` in lazy mode no longer crashes on a picture too small for a thumb; removing the thumbs of `photo.jpg` no longer removes those of `photo-2.jpg`; a BMP / WebP source is a clear "Unsupported image type" error; `Copyright` accepts an upper-case extension.
-- **1.0.3** - PNG thumbnails keep their transparency (the image type was compared as a string, so the alpha channel was never saved); `ext-gd` declared.
-- **1.0.2** - PHP >= 8.2, Symfony ^7.4; unit test suite. No code change.
-- **1.0.1** - Symfony components ^7.2; the `Build` class is removed.
-- **1.0.0** - Initial release.
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

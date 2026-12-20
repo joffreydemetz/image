@@ -12,6 +12,10 @@ namespace JDZ\Image;
 use JDZ\Image\Thumb;
 use JDZ\Image\Pic;
 
+/**
+ * An image to display, with a fallback image and an optional thumb made on load
+ * (`lazy`), rendered as a Pic.
+ */
 class Image
 {
   public string $basePath;
@@ -27,6 +31,7 @@ class Image
   public bool $exists = false;
   public bool $valid = false;
 
+  /** The thumbs folder is relative to the base folder. */
   public function __construct(string $basePath, string $baseUrl, string $thumbsFolder = 'thumbs')
   {
     $this->basePath = $basePath;
@@ -34,6 +39,13 @@ class Image
     $this->thumbsFolder = $thumbsFolder;
   }
 
+  /**
+   * Loads the image; when it is not valid, the $default image instead (`exists` false).
+   * With `lazy`, makes or refreshes its thumb through Thumb.
+   *
+   * @return $this
+   * @throws \Exception  when the thumb cannot be made
+   */
   public function load(string $srcFile, ?string $default = null)
   {
     $img = new Img($this->basePath, $srcFile);
@@ -76,6 +88,11 @@ class Image
     return $this;
   }
 
+  /**
+   * The markup of the loaded image (class `default` for the fallback).
+   *
+   * @throws \Exception  when neither the image nor the fallback is valid
+   */
   public function getPic(string $alt = '', string $style = ''): Pic
   {
     if (!$this->source) {

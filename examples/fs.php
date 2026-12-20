@@ -10,5 +10,7 @@ if (empty($basePath)) {
 
 echo 'basePath : ' . $basePath . "\n";
 
-$fs = new \JDZ\Image\Fs($basePath, 'thumbs', 'copyright');
-$fs->check();
+// media/, thumbs/ and protect/ (the backups of the copyright examples)
+$fs = new \JDZ\Image\Fs($basePath, 'media', 'thumbs', 'protect');
+$created = $fs->check();
+echo $created ? 'created: ' . implode(', ', $created) . "\n" : "nothing to create\n";

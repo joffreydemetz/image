@@ -50,7 +50,6 @@ abstract class ImageTestCase extends TestCase
         $color = imagecolorallocate($img, rand(0, 255), rand(0, 255), rand(0, 255));
         imagefill($img, 0, 0, $color);
         imagejpeg($img, $fullPath, 90);
-        imagedestroy($img);
 
         return $relPath;
     }
@@ -60,7 +59,6 @@ abstract class ImageTestCase extends TestCase
         $img = imagecreatetruecolor($width, $height);
         imagefill($img, 0, 0, imagecolorallocate($img, $red, $green, $blue));
         imagejpeg($img, $this->tempDir . '/' . $relPath, 90);
-        imagedestroy($img);
 
         return $relPath;
     }
@@ -70,7 +68,6 @@ abstract class ImageTestCase extends TestCase
         $img = imagecreatetruecolor($width, $height);
         imagefill($img, 0, 0, imagecolorallocate($img, $red, $green, $blue));
         imagepng($img, $this->tempDir . '/' . $relPath);
-        imagedestroy($img);
 
         return $relPath;
     }
@@ -88,7 +85,6 @@ abstract class ImageTestCase extends TestCase
         $transparent = imagecolorallocatealpha($img, 0, 0, 0, 127);
         imagefill($img, 0, 0, $transparent);
         imagepng($img, $fullPath);
-        imagedestroy($img);
 
         return $relPath;
     }
@@ -103,7 +99,6 @@ abstract class ImageTestCase extends TestCase
 
         $img = imagecreatetruecolor($width, $height);
         imagegif($img, $fullPath);
-        imagedestroy($img);
 
         return $relPath;
     }
@@ -115,7 +110,6 @@ abstract class ImageTestCase extends TestCase
     {
         $img = imagecreatefromjpeg($this->tempDir . '/' . $relPath);
         $rgb = imagecolorsforindex($img, imagecolorat($img, $x, $y));
-        imagedestroy($img);
 
         return [$rgb['red'], $rgb['green'], $rgb['blue']];
     }

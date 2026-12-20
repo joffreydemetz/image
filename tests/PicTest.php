@@ -83,6 +83,15 @@ class PicTest extends ImageTestCase
         ], $pic->toAttributes());
     }
 
+    /** 1.2.0: a form feed around a value is trimmed on every PHP version (8.6's trim() does) */
+    public function testAFormFeedAroundAValueIsTrimmed(): void
+    {
+        $this->createJpeg('photo.jpg', 800, 600);
+        $pic = (new Pic(new Img($this->tempDir, 'photo.jpg'), "\fA cat\f"))->load();
+
+        $this->assertSame('A cat', $pic->toAttributes()['alt']);
+    }
+
     /** 1.1.0: attribute values are HTML-escaped (a quote was backslashed, which HTML does not read) */
     public function testAttributeValuesAreHtmlEscaped(): void
     {

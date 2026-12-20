@@ -9,6 +9,10 @@
 
 namespace JDZ\Image;
 
+/**
+ * The `<img>` markup of an Img: src (the thumb when there is one, the original in
+ * `data-src`), alt, optional width / height, `data-orientation`, classes.
+ */
 class Pic
 {
   public string $src;
@@ -26,6 +30,9 @@ class Pic
   public array $attrs = [];
   public bool $forceSize = false;
 
+  /**
+   * @param string $baseUrl  Prefixed to the image and thumb paths
+   */
   public function __construct(Img $img, string $alt = '', string $baseUrl = '')
   {
     $this->src = $img->srcFile;
@@ -36,11 +43,17 @@ class Pic
     $this->baseUrl = $baseUrl;
   }
 
+  /** The `<img ... />` tag (toString()). */
   public function __toString(): string
   {
     return $this->toString();
   }
 
+  /**
+   * Fills the attributes from the properties.
+   *
+   * @return $this
+   */
   public function load()
   {
     if ('' !== $this->thumb) {
@@ -66,6 +79,12 @@ class Pic
     return $this;
   }
 
+  /**
+   * The attributes, data ones as `data-*`: true / false as `'true'` / `'false'`, the
+   * others trimmed and HTML-escaped once, the classes joined (omitted when empty).
+   *
+   * @return array<string, string>
+   */
   public function toAttributes(): array
   {
     $attrs = $this->attrs;
@@ -84,7 +103,8 @@ class Pic
         $value = 'false';
       } elseif ('' !== $value) {
         // HTML-escaped, once (a quote was backslashed, which HTML does not read)
-        $value = htmlspecialchars(trim((string) $value), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
+        // the form feed trimmed on every PHP version (8.6's trim() strips it, 8.2-8.5 did not)
+        $value = htmlspecialchars(trim((string) $value, " \n\r\t\v\0\f"), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
       } else {
         $value = '';
       }
@@ -94,6 +114,9 @@ class Pic
     return $attrs;
   }
 
+  /**
+   * The `<img ... />` tag.
+   */
   public function toString(): string
   {
     $attrs = $this->toAttributes();

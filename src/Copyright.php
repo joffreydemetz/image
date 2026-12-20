@@ -9,6 +9,10 @@
 
 namespace JDZ\Image;
 
+/**
+ * Watermarks images in place, keeping the original in a backup folder so that
+ * unprotectImage() can put it back.
+ */
 class Copyright
 {
   public string $basePath;
@@ -16,6 +20,13 @@ class Copyright
   public string $watermarkFile;
   public string $copyrightType;
 
+  /**
+   * @param string $basePath         The base folder; every path below is relative to it
+   * @param string $originalsFolder  The backup folder of the originals
+   * @param string $watermarkFile    The watermark, a PNG
+   * @param string $copyrightType    `repeat` (tiled, 10 px apart) or `single` (once, bottom-right)
+   * @throws \InvalidArgumentException  for another type
+   */
   public function __construct(
     string $basePath,
     string $originalsFolder = 'protect',
@@ -31,6 +42,13 @@ class Copyright
     $this->copyrightType = $copyrightType;
   }
 
+  /**
+   * Copies the original to the backup folder (once: an existing backup is kept), then
+   * writes the watermarked image over the source.
+   *
+   * @throws \Exception  when the source or the watermark is refused (see checkFile()),
+   *                     or the watermarking fails
+   */
   public function protectImage(string $srcFile)
   {
     $this->checkFile($srcFile, ['jpg', 'gif', 'png', 'jpeg']);
@@ -57,7 +75,9 @@ class Copyright
       // $watermark->rotate(-35);
 
       $image = $imagine->open($this->basePath . '/' . $this->originalsFolder . '/' . $srcFile);
-      $image = $image->applyMask($image->mask(), 100);
+      // applyMask() takes one argument (a second one, 100, was ignored); the call stays:
+      // it changes the pixels (the alpha of a PNG, rounding of the colours)
+      $image = $image->applyMask($image->mask());
       $size = $image->getSize();
       $wSize = $watermark->getSize();
 
@@ -88,6 +108,12 @@ class Copyright
     }
   }
 
+  /**
+   * Puts the original back over the source and deletes the backup.
+   *
+   * @throws \Exception  when the source is refused (see checkFile()), has no backup, or
+   *                     the copy fails
+   */
   public function unprotectImage(string $srcFile)
   {
     $this->checkFile($srcFile, ['jpg', 'gif', 'png', 'jpeg']);
@@ -118,8 +144,25 @@ class Copyright
     }
   }
 
+  /**
+   * Refuses a path with a NUL byte or leading outside the base folder, a missing file, a
+   * file that is not an image, an extension not in $authExts.
+   *
+   * @param array<string> $authExts  lower case
+   * @throws \Exception
+   */
   protected function checkFile(string $source, array $authExts = ['jpg', 'gif', 'png', 'jpeg'])
   {
+    // refused on every PHP version (8.6's file_exists() throws a ValueError on it)
+    if (\str_contains($source, "\0")) {
+      throw new \Exception('Source file path holds a NUL byte !');
+    }
+
+    // a `..` leading out of the base folder (it was read, overwritten and deleted)
+    if (!Img::isInside($this->basePath, $source)) {
+      throw new \Exception('Source file "' . $source . '" is outside the base path !');
+    }
+
     if (!\file_exists($this->basePath . '/' . $source)) {
       throw new \Exception('Source file "' . $source . '" not found !');
     }
